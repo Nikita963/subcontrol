@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — SubControl{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 mb-1">Dashboard</h1>
+        <p class="text-muted mb-0">Обзор ваших подписок и расходов</p>
+    </div>
+    <a href="/subscriptions/new" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Добавить подписку
+    </a>
+</div>
+
+{% if flash == 'created' %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    Подписка успешно добавлена.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% elif flash == 'updated' %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    Подписка успешно обновлена.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% elif flash == 'deleted' %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    Подписка удалена.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="stat-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-calendar-month"></i>
+                </div>
+                <p class="stat-label">В этом месяце спишется</p>
+                <p class="stat-value">{{ format_currency(stats.monthly_total, 'RUB') }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="stat-icon bg-success-subtle text-success">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </div>
+                <p class="stat-label">С начала года потрачено</p>
+                <p class="stat-value">{{ format_currency(stats.yearly_total, 'RUB') }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="stat-icon bg-info-subtle text-info">
+                    <i class="bi bi-collection"></i>
+                </div>
+                <p class="stat-label">Активных подписок</p>
+                <p class="stat-value">{{ stats.active_count }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="stat-icon bg-warning-subtle text-warning">
+                    <i class="bi bi-alarm"></i>
+                </div>
+                <p class="stat-label">Ближайшее списание</p>
+                {% if stats.nearest_service_name %}
+                <p class="stat-value stat-value-sm">{{ stats.nearest_service_name }}</p>
+                <p class="mb-0 text-muted">
+                    {{ format_currency(stats.nearest_amount, stats.nearest_currency) }}
+                    {% if stats.nearest_days is not none %}
+                    · Через {{ stats.nearest_days }}
+                    {% if stats.nearest_days == 1 %}день{% elif stats.nearest_days in [2,3,4] %}дня{% else %}дней{% endif %}
+                    {% endif %}
+                </p>
+                {% else %}
+                <p class="stat-value stat-value-sm text-muted">Нет данных</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h2 class="h5 mb-0">Мои подписки</h2>
+    </div>
+    <div class="card-body p-0">
+        {% if subscriptions %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Сервис</th>
+                        <th>Стоимость</th>
+                        <th>Следующее списание</th>
+                        <th>Периодичность</th>
+                        <th class="text-end">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sub in subscriptions %}
+                    <tr>
+                        <td>
+                            <strong>{{ sub.service_name }}</strong>
+                            {% if sub.comment %}
+                            <br><small class="text-muted">{{ sub.comment }}</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ format_currency(sub.amount, sub.currency) }}</td>
+                        <td>{{ sub.next_payment_date.strftime('%d.%m.%Y') }}</td>
+                        <td>
+                            <span class="badge bg-secondary-subtle text-secondary">
+                                {{ period_labels.get(sub.period.value, sub.period.value) }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a href="/subscriptions/{{ sub.id }}/edit" class="btn btn-sm btn-outline-primary me-1">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <form action="/subscriptions/{{ sub.id }}/delete" method="post" class="d-inline"
+                                  onsubmit="return confirm('Удалить подписку «{{ sub.service_name }}»?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox display-4 d-block mb-3"></i>
+            <p class="mb-3">У вас пока нет подписок</p>
+            <a href="/subscriptions/new" class="btn btn-primary btn-sm">Добавить первую подписку</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
